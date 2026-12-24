@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4a7](https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa/tree/0.1.4a7) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa/compare/0.1.4a6...0.1.4a7)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#33](https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa/pull/33) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.4a6](https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa/tree/0.1.4a6) (2026-07-31)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-microphone-plugin-alsa/compare/0.1.4a5...0.1.4a6)
