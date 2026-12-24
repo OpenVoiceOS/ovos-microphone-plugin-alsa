@@ -31,6 +31,8 @@ python3 docs/check_examples.py               # documentation
 - The tests expect `read_chunk()` to raise `AssertionError` with `Not running` before `start()`.
 - The tests open no capture device. Do not call `start()` in a test.
 - `opm-check.yml` fails when the package does not build or install. It also reports if ovos-plugin-manager finds the entry point, imports the class and accepts its interface. Read the report: an error in it does not fail the job.
-- `license_check.yml` and `pip_audit.yml` check the dependencies of each pull request to `dev`.
-- `release_workflow.yml` writes `version.py` and `CHANGELOG.md` after a merge to `dev`. Do not edit them by hand.
-- A change of a key, a default or a log message needs the same change in `README.md` or `docs/`. `docs/check_examples.py` fails otherwise.
+- `license_check.yml` and `pip_audit.yml` check the dependencies of each pull request to `dev`. `license_check.yml` fails on a dependency licence that it does not accept.
+- A known vulnerability does not fail `pip_audit.yml`, and a ruff finding does not fail `lint.yml`. Read the two reports. An actionlint finding in a workflow file fails `lint.yml`.
+- `release_workflow.yml` writes `version.py` and `CHANGELOG.md` after a merge to `dev` that changes more than documentation pages. Do not edit them by hand.
+- A change of a plugin key, a default or a log message needs the same change in `README.md` or `docs/`.
+- `docs/check_examples.py` compares the plugin keys and their defaults, the defaults that the tests assert, and the start and level of each log message.

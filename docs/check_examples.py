@@ -20,7 +20,7 @@ def check(ok, message):
 def rows(page, header):
     """Cells of each row of the table whose first header cell is `header`."""
     lines = (ROOT / page).read_text().splitlines()
-    start = next((i for i, l in enumerate(lines) if l.startswith(f"| {header} |")), None)
+    start = next((i for i, line in enumerate(lines) if line.startswith(f"| {header} |")), None)
     if start is None:
         errors.append(f"{page}: no table '{header}'")
         return []
