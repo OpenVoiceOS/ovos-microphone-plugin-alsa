@@ -23,11 +23,13 @@ This page is for a program that reads the microphone without the OpenVoiceOS lis
 
 `start()` raises `AssertionError` with the text `Already started` when you call it two times without `stop()`. This also applies when the thread ended because of an error.
 
+`stop()` leaves a `None` in the queue when no `read_chunk()` call waits. After you start the same object again, the first `read_chunk()` call can return that `None` immediately. Make a new `AlsaMicrophone` object for each recording.
+
 The template adds two read-only properties: `frames_per_chunk` and `seconds_per_chunk`.
 
 ## Load the plugin from a configuration
 
-The plugin has the entry point `ovos-microphone-plugin-alsa` in the `opm.microphone` group. The factory of ovos-plugin-manager loads it by that name, with the same block as `listener.microphone` in `mycroft.conf`.
+The entry point name of the plugin is `ovos-microphone-plugin-alsa`. The factory of ovos-plugin-manager loads it by that name, with the same block as `listener.microphone` in `mycroft.conf`.
 
 ```python
 from ovos_plugin_manager.microphone import OVOSMicrophoneFactory

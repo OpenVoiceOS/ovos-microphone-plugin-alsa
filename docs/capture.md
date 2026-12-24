@@ -40,7 +40,7 @@ The thread makes `audio_retries` + 1 attempts:
 3. The plugin logs the error and waits `audio_retry_delay` seconds.
 4. The next attempt starts.
 
-A successful read does not reset the count of attempts. After the last attempt, the thread ends. Each `read_chunk()` call then returns `None` after `timeout` seconds.
+A successful read does not reset the count of attempts. After the last attempt, the thread ends. `read_chunk()` gives the chunks that remain in the queue. Then each call returns `None` after `timeout` seconds.
 
 The OpenVoiceOS listener ignores a `None` chunk and reads again. Thus the listener continues to run, but it gets no audio. Correct the cause, then restart the listener.
 

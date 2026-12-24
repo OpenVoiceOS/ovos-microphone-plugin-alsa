@@ -41,7 +41,7 @@ cls = next(n for n in source.body if isinstance(n, ast.ClassDef) and n.name == "
 fields = {n.target.id: ast.literal_eval(n.value) for n in cls.body
           if isinstance(n, ast.AnnAssign) and not n.target.id.startswith("_")}
 methods = {n.name for n in cls.body if isinstance(n, ast.FunctionDef) and not n.name.startswith("_")}
-logs = [n.args[0].value for n in ast.walk(cls)
+logs = [(n.args[0].value, {"exception": "error"}.get(n.func.attr, n.func.attr)) for n in ast.walk(cls)
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
         and isinstance(n.func.value, ast.Name) and n.func.value.id == "LOG"]
 
@@ -67,9 +67,10 @@ check(f"{frames} frames" in capture and f"{frames / audio['sample_rate']} second
 # methods and log messages
 named = {r[0].strip("`").removesuffix("()") for r in rows("docs/python.md", "Method")}
 check(named == methods, f"methods: docs {named} != source {methods}")
-messages = [r[0].strip("`") for r in rows("docs/capture.md", "Message starts with")]
-for message in messages:
-    check(any(log.startswith(message) for log in logs), f"no log call starts with '{message}'")
+messages = [(r[0].strip("`"), r[1]) for r in rows("docs/capture.md", "Message starts with")]
+for message, level in messages:
+    check(any(text.startswith(message) and level == lvl for text, lvl in logs),
+          f"no {level} log call starts with '{message}'")
 check(len(messages) == len(logs), f"{len(messages)} log messages in docs, {len(logs)} in source")
 print(f"methods compared: {len(named)}, log messages compared: {len(messages)}")
 
