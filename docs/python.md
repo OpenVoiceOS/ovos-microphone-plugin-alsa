@@ -17,13 +17,15 @@ This page is for a program that reads the microphone without the OpenVoiceOS lis
 | :--- | :--- | :--- |
 | `start()` | `None` | Starts the capture thread. |
 | `read_chunk()` | `bytes` or `None` | Gives the next chunk. `None` means that no chunk arrived within `timeout` seconds, or that `stop()` ended the wait. |
-| `stop()` | `None` | Ends the capture thread and waits for it. |
+| `stop()` | `None` | Signals the capture thread to stop and waits up to one second for it. |
+
+`read_chunk()` lets `KeyboardInterrupt` and other unexpected exceptions reach the caller.
 
 `read_chunk()` raises `AssertionError` with the text `Not running` before `start()` and after `stop()`.
 
 `start()` raises `AssertionError` with the text `Already started` when you call it two times without `stop()`. This also applies when the thread ended because of an error.
 
-`stop()` leaves a `None` in the queue when no `read_chunk()` call waits. After you start the same object again, the first `read_chunk()` call can return that `None` immediately. Make a new `AlsaMicrophone` object for each recording.
+If a device still holds the thread after `stop()` returns, `start()` raises the same error until the thread exits. A new recording uses a fresh queue. See [Stop](capture.md#stop).
 
 The template adds two read-only properties: `frames_per_chunk` and `seconds_per_chunk`.
 
