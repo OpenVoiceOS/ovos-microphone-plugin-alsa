@@ -49,7 +49,7 @@ Restart the listener after you change a value.
 | `timeout` | `5.0` | Seconds that `read_chunk()` waits for a chunk before it returns `None`. |
 | `multiplier` | `1.0` | Factor for each sample. A value above 1 makes the audio louder. A value below 1 makes it quieter. |
 | `audio_retries` | `0` | Number of extra attempts after a device error. |
-| `audio_retry_delay` | `0.0` | Seconds that the plugin waits after a failed attempt. |
+| `audio_retry_delay` | `0.0` | Seconds to wait between a failed attempt and its retry. A stop ends the wait. |
 
 The command `arecord -L`, from `alsa-utils`, lists the ALSA PCM names of your machine.
 

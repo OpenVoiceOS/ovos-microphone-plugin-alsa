@@ -16,7 +16,7 @@ import audioop
 import time
 from dataclasses import dataclass, field
 from queue import Empty, Queue
-from threading import Thread
+from threading import Event, Thread
 from typing import Optional
 
 import alsaaudio
@@ -35,28 +35,42 @@ class AlsaMicrophone(Microphone):
     _thread: Optional[Thread] = None
     _queue: "Queue[Optional[bytes]]" = field(default_factory=Queue)
     _is_running: bool = False
+    _stop_event: Event = field(default_factory=Event, init=False, repr=False, compare=False)
 
     def start(self):
-        assert self._thread is None, "Already started"
+        if self._thread is not None and (self._is_running or self._thread.is_alive()):
+            raise AssertionError("Already started")
+        if self._stop_event.is_set():
+            # Leave the previous stop marker for readers of the old queue.
+            self._queue = Queue()
+            self._stop_event.clear()
         self._is_running = True
         self._thread = Thread(target=self._run, daemon=True)
         self._thread.start()
 
     def read_chunk(self) -> Optional[bytes]:
+        queue = self._queue
         assert self._is_running, "Not running"
         try:
-            return self._queue.get(timeout=self.timeout)
+            return queue.get(timeout=self.timeout)
         except Empty:
             return None
 
     def stop(self):
         self._is_running = False
-        while not self._queue.empty():
-            self._queue.get()
+        self._stop_event.set()
+        while True:
+            try:
+                self._queue.get_nowait()
+            except Empty:
+                break
         self._queue.put_nowait(None)
         if self._thread is not None:
-            self._thread.join()
-            self._thread = None
+            self._thread.join(timeout=1.0)
+            if self._thread.is_alive():
+                LOG.warning("Microphone thread is still stopping")
+            else:
+                self._thread = None
 
     def _run(self):
         try:
@@ -65,7 +79,9 @@ class AlsaMicrophone(Microphone):
                 4,
             }, "Only 16-bit and 32-bit sample widths are supported"
 
-            for _ in range(self.audio_retries + 1):
+            for attempt in range(self.audio_retries + 1):
+                if self._stop_event.is_set():
+                    return
                 try:
                     LOG.debug(
                         "Opening microphone (device=%s, rate=%s, width=%s, channels=%s)",
@@ -77,6 +93,7 @@ class AlsaMicrophone(Microphone):
 
                     mic = alsaaudio.PCM(
                         type=alsaaudio.PCM_CAPTURE,
+                        mode=alsaaudio.PCM_NONBLOCK,
                         rate=self.sample_rate,
                         channels=self.sample_channels,
                         format=alsaaudio.PCM_FORMAT_S32_LE
@@ -87,12 +104,18 @@ class AlsaMicrophone(Microphone):
                     )
 
                     try:
-                        full_chunk = bytes()
+                        full_chunk = b""
+                        idle_wait = max(0.001, min(0.01, self.period_size / self.sample_rate / 2))
 
                         while self._is_running:
                             mic_chunk_length, mic_chunk = mic.read()
+                            if self._stop_event.is_set():
+                                return
                             if mic_chunk_length <= 0:
-                                LOG.warning("Bad chunk length: %s", mic_chunk_length)
+                                # In non-blocking mode zero means no period is ready.
+                                if mic_chunk_length < 0:
+                                    LOG.warning("Bad chunk length: %s", mic_chunk_length)
+                                self._stop_event.wait(idle_wait)
                                 continue
 
                             # Increase loudness of audio
@@ -102,15 +125,17 @@ class AlsaMicrophone(Microphone):
                                 )
 
                             full_chunk += mic_chunk
-                            while len(full_chunk) >= self.chunk_size:
+                            while self._is_running and len(full_chunk) >= self.chunk_size:
                                 self._queue.put_nowait(full_chunk[: self.chunk_size])
                                 full_chunk = full_chunk[self.chunk_size:]
 
                             time.sleep(0.0)
                     finally:
                         mic.close()
+                    return
                 except Exception:
                     LOG.exception("Failed to open microphone")
-                    time.sleep(self.audio_retry_delay)
+                    if attempt < self.audio_retries:
+                        self._stop_event.wait(self.audio_retry_delay)
         except Exception:
             LOG.exception("Unexpected error in ALSA microphone thread")
