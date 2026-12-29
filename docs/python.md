@@ -19,6 +19,8 @@ This page is for a program that reads the microphone without the OpenVoiceOS lis
 | `read_chunk()` | `bytes` or `None` | Gives the next chunk. `None` means that no chunk arrived within `timeout` seconds, or that `stop()` ended the wait. |
 | `stop()` | `None` | Ends the capture thread and waits for it. |
 
+`read_chunk()` lets `KeyboardInterrupt` and other unexpected exceptions reach the caller.
+
 `read_chunk()` raises `AssertionError` with the text `Not running` before `start()` and after `stop()`.
 
 `start()` raises `AssertionError` with the text `Already started` when you call it two times without `stop()`. This also applies when the thread ended because of an error.

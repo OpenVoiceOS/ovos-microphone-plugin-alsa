@@ -15,7 +15,7 @@
 import audioop
 import time
 from dataclasses import dataclass, field
-from queue import Queue
+from queue import Empty, Queue
 from threading import Thread
 from typing import Optional
 
@@ -46,7 +46,7 @@ class AlsaMicrophone(Microphone):
         assert self._is_running, "Not running"
         try:
             return self._queue.get(timeout=self.timeout)
-        except: # let the listener handle this, and maybe restart the plugin
+        except Empty:
             return None
 
     def stop(self):
